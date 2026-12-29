@@ -1,15 +1,22 @@
 name: "Dependabot auto-merge"
 
 on: # yamllint disable-line rule:truthy
-  pull_request_target: null
+  pull_request:
+    types:
+      - "opened"
+      - "synchronize"
+      - "reopened"
 
 permissions:
   contents: "write"
+  pull-requests: "write"
 
 jobs:
   dependabot:
     runs-on: "ubuntu-latest"
-    if: "${{ github.actor == 'dependabot[bot]' }}"
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.repository == 'phpdocumentor/dot-github'
     steps:
       - name: "Dependabot metadata"
         id: "metadata"
@@ -17,8 +24,8 @@ jobs:
         with:
           github-token: "${{ secrets.GITHUB_TOKEN }}"
       - name: "Enable auto-merge for Dependabot PRs"
-        if: "${{ steps.dependabot-metadata.outputs.update-type != 'version-update:semver-major' }}"
+        if: "${{ steps.metadata.outputs.update-type != 'version-update:semver-major' }}"
         run: "gh pr merge --auto --merge \"$PR_URL\""
         env:
-          PR_URL: "${{github.event.pull_request.html_url}}"
-          GITHUB_TOKEN: "${{secrets.GITHUB_TOKEN}}"
+          PR_URL: "${{ github.event.pull_request.html_url }}"
+          GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
