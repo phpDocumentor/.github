@@ -27,6 +27,10 @@ func (f *fakeGitHub) CompareBranches(context.Context, string, string, string, st
 	return github.Comparison{BehindBy: f.behindBy}, nil
 }
 
+func (f *fakeGitHub) GetCheckStatus(context.Context, string, string, string) (github.CheckStatus, error) {
+	return github.CheckStatus{Status: "passing"}, nil
+}
+
 func (f *fakeGitHub) HasRecentRebaseRequest(context.Context, string, string, int, time.Time) (bool, error) {
 	return f.comments, nil
 }

@@ -19,8 +19,10 @@ type Client struct {
 }
 
 type PullRequest struct {
-	Number int `json:"number"`
-	User   struct {
+	Number  int    `json:"number"`
+	Title   string `json:"title"`
+	HTMLURL string `json:"html_url"`
+	User    struct {
 		Login string `json:"login"`
 	} `json:"user"`
 	Head struct {
@@ -35,6 +37,18 @@ type PullRequest struct {
 
 type Comparison struct {
 	BehindBy int `json:"behind_by"`
+}
+
+type CheckStatus struct {
+	Status string
+}
+
+type checkRunsResponse struct {
+	TotalCount int `json:"total_count"`
+	CheckRuns  []struct {
+		Status     string `json:"status"`
+		Conclusion string `json:"conclusion"`
+	} `json:"check_runs"`
 }
 
 type Comment struct {
@@ -65,6 +79,26 @@ func (c *Client) CompareBranches(ctx context.Context, owner, repository, base, h
 	var result Comparison
 	path := fmt.Sprintf("/repos/%s/%s/compare/%s...%s", url.PathEscape(owner), url.PathEscape(repository), url.PathEscape(base), url.PathEscape(head))
 	return result, c.get(ctx, path, &result)
+}
+
+func (c *Client) GetCheckStatus(ctx context.Context, owner, repository, ref string) (CheckStatus, error) {
+	var result checkRunsResponse
+	path := fmt.Sprintf("/repos/%s/%s/commits/%s/check-runs?per_page=100", url.PathEscape(owner), url.PathEscape(repository), url.PathEscape(ref))
+	if err := c.get(ctx, path, &result); err != nil {
+		return CheckStatus{}, err
+	}
+	if result.TotalCount == 0 {
+		return CheckStatus{Status: "none"}, nil
+	}
+	for _, check := range result.CheckRuns {
+		if check.Status != "completed" {
+			return CheckStatus{Status: "pending"}, nil
+		}
+		if check.Conclusion != "success" && check.Conclusion != "skipped" && check.Conclusion != "neutral" {
+			return CheckStatus{Status: "failing"}, nil
+		}
+	}
+	return CheckStatus{Status: "passing"}, nil
 }
 
 func (c *Client) HasRecentRebaseRequest(ctx context.Context, owner, repository string, number int, since time.Time) (bool, error) {

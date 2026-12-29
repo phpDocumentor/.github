@@ -2,6 +2,7 @@ poll_interval = "1h"
 rebase_request_cooldown = "24h"
 dry_run = true
 database_path = "./data/monitor.sqlite"
+dashboard_address = ":8080"
 
 [[repositories]]
 owner = "phpDocumentor"

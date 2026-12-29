@@ -12,6 +12,7 @@ type Config struct {
 	RebaseRequestCooldown string       `toml:"rebase_request_cooldown"`
 	DryRun                bool         `toml:"dry_run"`
 	DatabasePath          string       `toml:"database_path"`
+	DashboardAddress      string       `toml:"dashboard_address"`
 	Repositories          []Repository `toml:"repositories"`
 }
 
@@ -34,6 +35,9 @@ func Load(path string) (Config, error) {
 	}
 	if cfg.DatabasePath == "" {
 		cfg.DatabasePath = "/data/monitor.sqlite"
+	}
+	if cfg.DashboardAddress == "" {
+		cfg.DashboardAddress = ":8080"
 	}
 	if _, err := time.ParseDuration(cfg.PollInterval); err != nil {
 		return Config{}, fmt.Errorf("invalid poll_interval: %w", err)

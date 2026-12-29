@@ -5,11 +5,14 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/phpDocumentor/pull-request-monitor/internal/config"
+	"github.com/phpDocumentor/pull-request-monitor/internal/dashboard"
 	"github.com/phpDocumentor/pull-request-monitor/internal/github"
 	"github.com/phpDocumentor/pull-request-monitor/internal/monitor"
 	"github.com/phpDocumentor/pull-request-monitor/internal/state"
@@ -42,6 +45,13 @@ func main() {
 
 	client := github.NewClient(token)
 	service := monitor.New(client, store, cfg, logger)
+	server := &http.Server{Addr: cfg.DashboardAddress, Handler: dashboard.New(service).Handler()}
+	go func() {
+		logger.Info("dashboard listening", "address", cfg.DashboardAddress)
+		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			logger.Error("dashboard stopped", "error", err)
+		}
+	}()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -49,6 +59,9 @@ func main() {
 		logger.Error("monitor stopped", "error", err)
 		os.Exit(1)
 	}
+	shutdownContext, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_ = server.Shutdown(shutdownContext)
 }
 
 func readToken() (string, error) {
